@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Watermarking Studio</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Interactive watermark demo</p>
+          <h1>Watermarking Studio</h1>
+          <p class="hero-copy">
+            Embed, attack, extract, and inspect your watermark pipeline in a single responsive workspace.
+          </p>
+        </div>
+        <div class="hero-badge">FastAPI + CNN detector</div>
+      </header>
+
+      <main class="dashboard-grid">
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Embed watermark</h2>
+              <p>Upload a source image and assign a user ID.</p>
+            </div>
+          </div>
+          <div class="dropzone" id="embedDropzone">
+            <input type="file" id="embedFile" accept="image/*" />
+            <label for="embedFile">Choose an image or drop it here</label>
+          </div>
+          <div class="controls-row">
+            <label class="field">
+              <span>User ID</span>
+              <select id="embedUserId"></select>
+            </label>
+            <label class="field small">
+              <span>Crop (W×H)</span>
+              <div class="input-inline">
+                <input id="embedCropWidth" type="number" min="16" step="1" placeholder="W" />
+                <input id="embedCropHeight" type="number" min="16" step="1" placeholder="H" />
+              </div>
+            </label>
+            <label class="field small">
+              <span>Resize (W×H)</span>
+              <div class="input-inline">
+                <input id="embedResizeWidth" type="number" min="16" step="1" placeholder="W" />
+                <input id="embedResizeHeight" type="number" min="16" step="1" placeholder="H" />
+              </div>
+            </label>
+            <button id="embedButton" class="primary">Embed watermark</button>
+          </div>
+          <div id="embedStatus" class="status muted"></div>
+          <div class="result-grid">
+            <div class="result-card">
+              <h3>Original</h3>
+              <img id="embedOriginal" alt="Original" />
+              <div class="result-actions">
+                <button id="downloadEmbedOriginal" class="secondary small" disabled>Download original</button>
+              </div>
+            </div>
+            <div class="result-card">
+              <h3>Watermarked</h3>
+              <img id="embedWatermarked" alt="Watermarked" />
+              <div class="result-actions">
+                <button id="downloadEmbedWatermarked" class="secondary small" disabled>Download watermarked</button>
+              </div>
+            </div>
+          </div>
+          <div class="metrics-row" id="embedMetrics"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Attack simulator</h2>
+              <p>Apply a distortion to the latest watermarked image.</p>
+            </div>
+          </div>
+          <div class="dropzone" id="attackDropzone">
+            <input type="file" id="attackFile" accept="image/*" />
+            <label for="attackFile">Choose an image or drop it here</label>
+          </div>
+          <div class="controls-row">
+            <label class="field">
+              <span>Attack</span>
+              <select id="attackSelect"></select>
+            </label>
+            <label class="field small">
+              <span>Crop (W×H)</span>
+              <div class="input-inline">
+                <input id="attackCropWidth" type="number" min="16" step="1" placeholder="W" />
+                <input id="attackCropHeight" type="number" min="16" step="1" placeholder="H" />
+              </div>
+            </label>
+            <label class="field small">
+              <span>Resize (W×H)</span>
+              <div class="input-inline">
+                <input id="attackResizeWidth" type="number" min="16" step="1" placeholder="W" />
+                <input id="attackResizeHeight" type="number" min="16" step="1" placeholder="H" />
+              </div>
+            </label>
+            <button id="attackButton" class="primary">Apply attack</button>
+          </div>
+          <div id="attackStatus" class="status muted"></div>
+          <div class="result-card wide">
+            <h3>Attacked image</h3>
+            <img id="attackResult" alt="Attacked" />
+            <div class="result-actions">
+              <button id="downloadAttackResult" class="secondary small" disabled>Download attacked image</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Extract / detect</h2>
+              <p>Recover the payload with the classical decoder or CNN.</p>
+            </div>
+          </div>
+          <div class="dropzone" id="extractDropzone">
+            <input type="file" id="extractFile" accept="image/*" />
+            <label for="extractFile">Choose an image or drop it here</label>
+          </div>
+          <div class="controls-row">
+            <label class="field small">
+              <span>Crop (W×H)</span>
+              <div class="input-inline">
+                <input id="extractCropWidth" type="number" min="16" step="1" placeholder="W" />
+                <input id="extractCropHeight" type="number" min="16" step="1" placeholder="H" />
+              </div>
+            </label>
+            <label class="field small">
+              <span>Resize (W×H)</span>
+              <div class="input-inline">
+                <input id="extractResizeWidth" type="number" min="16" step="1" placeholder="W" />
+                <input id="extractResizeHeight" type="number" min="16" step="1" placeholder="H" />
+              </div>
+            </label>
+            <button id="extractButton" class="primary">Classical extraction</button>
+            <button id="cnnButton" class="secondary" title="Train a CNN model first to enable this button.">CNN detection</button>
+          </div>
+          <div id="extractStatus" class="status muted"></div>
+          <div class="details-card">
+            <div><strong>Recovered bits:</strong> <span id="extractBits">—</span></div>
+            <div><strong>Decoded user ID:</strong> <span id="extractUserId">—</span></div>
+            <div><strong>Presence probability:</strong> <span id="cnnPresence">—</span></div>
+          </div>
+        </section>
+
+        <section class="panel wide">
+          <div class="panel-header">
+            <div>
+              <h2>Full pipeline demo</h2>
+              <p>Run the complete embed → attack → extract flow in one step.</p>
+            </div>
+          </div>
+          <div class="dropzone" id="pipelineDropzone">
+            <input type="file" id="pipelineFile" accept="image/*" />
+            <label for="pipelineFile">Choose an image or drop it here</label>
+          </div>
+          <div class="controls-row">
+            <label class="field">
+              <span>User ID</span>
+              <select id="pipelineUserId"></select>
+            </label>
+            <label class="field">
+              <span>Attack</span>
+              <select id="pipelineAttackSelect"></select>
+            </label>
+            <label class="field small">
+              <span>Crop (W×H)</span>
+              <div class="input-inline">
+                <input id="pipelineCropWidth" type="number" min="16" step="1" placeholder="W" />
+                <input id="pipelineCropHeight" type="number" min="16" step="1" placeholder="H" />
+              </div>
+            </label>
+            <label class="field small">
+              <span>Resize (W×H)</span>
+              <div class="input-inline">
+                <input id="pipelineResizeWidth" type="number" min="16" step="1" placeholder="W" />
+                <input id="pipelineResizeHeight" type="number" min="16" step="1" placeholder="H" />
+              </div>
+            </label>
+            <button id="pipelineButton" class="primary">Run pipeline</button>
+          </div>
+          <div id="pipelineStatus" class="status muted"></div>
+          <div class="pipeline-steps">
+            <div class="step-card">
+              <h3>Original</h3>
+              <img id="pipelineOriginal" alt="Original input" />
+              <div class="result-actions">
+                <button id="downloadPipelineOriginal" class="secondary small" disabled>Download original</button>
+              </div>
+              <div class="step-metrics" id="pipelineOriginalMetrics"></div>
+            </div>
+            <div class="step-card">
+              <h3>Watermarked</h3>
+              <img id="pipelineWatermarked" alt="Watermarked output" />
+              <div class="result-actions">
+                <button id="downloadPipelineWatermarked" class="secondary small" disabled>Download watermarked</button>
+              </div>
+              <div class="step-metrics" id="pipelineWatermarkedMetrics"></div>
+            </div>
+            <div class="step-card">
+              <h3>Attacked</h3>
+              <img id="pipelineAttacked" alt="Attacked output" />
+              <div class="result-actions">
+                <button id="downloadPipelineAttacked" class="secondary small" disabled>Download attacked</button>
+              </div>
+              <div class="step-metrics" id="pipelineAttackedMetrics"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel wide">
+          <div class="panel-header">
+            <div>
+              <h2>Evaluation dashboard</h2>
+              <p>Inspect the latest summary from the evaluation run.</p>
+            </div>
+          </div>
+          <div id="evaluationStatus" class="status muted"></div>
+          <div id="evaluationContent"></div>
+        </section>
+      </main>
+    </div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
